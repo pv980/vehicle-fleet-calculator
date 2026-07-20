@@ -1,0 +1,38 @@
+name: Automated Market Data Sync
+
+on:
+  schedule:
+    - cron: '0 0 1 * *' 
+  workflow_dispatch: 
+
+jobs:
+  sync-data:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository Code
+        uses: actions/checkout@v4
+
+      - name: Initialize Python Environment
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Kaggle Command Line Interface
+        run: pip install kaggle
+
+      - name: Execute Live API Data Download
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+        run: |
+          kaggle datasets download -d nelgiriyewithana/australian-vehicle-prices --unzip -p .
+
+      - name: Commit and Push Fresh Data to Web App
+        run: |
+          git config --global user.name "Aussie Fleet Bot"
+          git config --global user.email "actions@github.com"
+          git add "Australian Vehicle Prices.csv"
+          git diff-index --quiet HEAD || git commit -m "Automated sync: Fetched latest Australian car market values via API"
+          git push
+
+
