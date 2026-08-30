@@ -1,0 +1,25 @@
+# Secrets - never commit API keys
+.env
+.streamlit/secrets.toml
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Generated / scraped data
+live_scraped_cars.csv
+
+# Downloaded on demand from data.gov.au and re-fetchable, so not committed
+au_fleet_registrations.csv
+search_cache.json
+
+# ML model weights (re-downloaded on demand)
+*.pt
+
+# Debug artifacts
+debug_screenshot.png
+gt_*.png
+*.log
