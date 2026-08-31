@@ -20,6 +20,7 @@ from typing import Callable
 import pandas as pd
 import streamlit as st
 
+import theme
 from spec_resolver import SOURCE_MARKET, SOURCE_SPEC, SpecSheet
 
 CATEGORY_ICONS: dict[str, str] = {
@@ -303,8 +304,15 @@ def _headline_figure(sheet: SpecSheet) -> tuple[str, str, str]:
     return "—", "", "No figures on file"
 
 
-def _render_hero(sheet: SpecSheet, image_url: str | None, emblem_url: str | None) -> None:
-    """The dark plate: emblem, model name, defining tags and headline figure."""
+def _render_hero(sheet: SpecSheet, image_url: str | None, mark=None) -> None:
+    """
+    The opening plate: the vehicle photograph as a full-bleed backdrop with
+    the brand mark, model name, defining tags and headline figure over it.
+
+    The photograph was previously a 190px thumbnail beside the text. Letting
+    it fill the plate is what makes the page feel like a marque page rather
+    than a form, and the scrim keeps the type legible over any image.
+    """
     value, unit, label = _headline_figure(sheet)
 
     tags = [
@@ -315,35 +323,32 @@ def _render_hero(sheet: SpecSheet, image_url: str | None, emblem_url: str | None
         sheet.get("transmission"),
     ]
     tag_html = "".join(
-        f'<span class="gt-tag">{html.escape(str(tag))}</span>' for tag in tags if tag
+        f'<span class="lux-tag">{html.escape(str(tag))}</span>' for tag in tags if tag
     )
 
-    emblem_html = (
-        f'<span class="gt-emblem"><img src="{html.escape(emblem_url)}" alt=""></span>'
-        if emblem_url
-        else ""
-    )
-    photo_html = (
-        f'<img class="gt-photo" src="{html.escape(image_url)}" alt="">'
+    art_html = (
+        f'<div class="lux-hero-art" style="background-image:url(\'{html.escape(image_url)}\');"></div>'
         if image_url
-        else '<div class="gt-photo-missing">No verified photo<br>for this model</div>'
+        else ""
     )
 
     st.html(
         f"""
-        <div class="gt">
-          <div class="gt-plate">
-            <div class="gt-identity">
-              <div class="gt-make">{emblem_html}{html.escape(sheet.make)}</div>
-              <div class="gt-model">{html.escape(sheet.model)}</div>
-              <div class="gt-tags">{tag_html}</div>
-            </div>
-            <div class="gt-headline">
-              <div class="gt-figure">
-                <div class="gt-figure-value">{value}<span class="gt-figure-unit">{unit}</span></div>
-                <div class="gt-figure-label">{html.escape(label)}</div>
+        <div class="lux-hero">
+          {art_html}
+          <div class="lux-hero-scrim"></div>
+          <div class="lux-hero-body">
+            <div class="lux-hero-left">
+              <div class="lux-brandline">
+                {theme.emblem_html(mark)}
+                <span class="lux-brand-name">{html.escape(sheet.make)}</span>
               </div>
-              {photo_html}
+              <h1 class="lux-model">{html.escape(sheet.model)}</h1>
+              <div class="lux-tags">{tag_html}</div>
+            </div>
+            <div class="lux-hero-figure">
+              <div class="lux-figure-value">{value}<span class="lux-figure-unit">{unit}</span></div>
+              <div class="lux-figure-label">{html.escape(label)}</div>
             </div>
           </div>
         </div>
@@ -353,39 +358,21 @@ def _render_hero(sheet: SpecSheet, image_url: str | None, emblem_url: str | None
 
 def _render_gauges(sheet: SpecSheet, gauges: tuple[Gauge, ...]) -> None:
     """Draws a cluster of bars, including empty tracks for unknown figures."""
-    rows: list[str] = []
-
+    rows: list[dict] = []
     for gauge in gauges:
         value, fraction = gauge.reading(sheet)
-
-        if value is None:
-            reading = '<span class="gt-gauge-value is-missing">no data</span>'
-        else:
-            reading = (
-                f'<span class="gt-gauge-value">{_format_number(value, gauge.precision)}'
-                f'<span class="gt-gauge-unit">{html.escape(gauge.unit)}</span></span>'
-            )
-
-        low = _format_number(gauge.low, gauge.precision)
-        high = _format_number(gauge.high, gauge.precision)
-        direction = " (lower is better)" if gauge.invert else ""
-
+        direction = " · lower is better" if gauge.invert else ""
         rows.append(
-            f"""
-            <div class="gt-gauge" style="--gt-accent: {gauge.accent};">
-              <div class="gt-gauge-head">
-                <span class="gt-gauge-label">{html.escape(gauge.label)}</span>
-                {reading}
-              </div>
-              <div class="gt-track">
-                <div class="gt-fill" style="width: {fraction * 100:.1f}%;"></div>
-              </div>
-              <div class="gt-scale"><span>{low}</span><span>{high}{html.escape(direction)}</span></div>
-            </div>
-            """
+            {
+                "label": gauge.label,
+                "value": None if value is None else _format_number(value, gauge.precision),
+                "unit": gauge.unit,
+                "fraction": fraction,
+                "low": _format_number(gauge.low, gauge.precision),
+                "high": f"{_format_number(gauge.high, gauge.precision)}{direction}",
+            }
         )
-
-    st.html(f'<div class="gt"><div class="gt-gauges">{"".join(rows)}</div></div>')
+    theme.gauges(rows)
 
 
 def _render_readout(sheet: SpecSheet) -> None:
@@ -477,11 +464,16 @@ def _render_provenance(sheet: SpecSheet) -> None:
 def render_hero(
     sheet: SpecSheet,
     image_url: str | None = None,
-    emblem_url: str | None = None,
+    mark=None,
 ) -> None:
-    """Draws the hero plate that identifies the selected vehicle."""
+    """
+    Draws the hero plate that identifies the selected vehicle.
+
+    `mark` is a brand_marks.BrandMark. It replaces the previous emblem URL
+    argument so the caller cannot pass an unverified image.
+    """
     _inject_style()
-    _render_hero(sheet, image_url, emblem_url)
+    _render_hero(sheet, image_url, mark)
 
 
 def render_spec_panels(sheet: SpecSheet) -> None:
@@ -529,12 +521,8 @@ def render_spec_panels(sheet: SpecSheet) -> None:
 
 
 def render_vehicle_description(text: str) -> None:
-    """Encyclopedic + spec description shown under the hero plate."""
-    if not text:
-        return
-    with st.container(border=True):
-        st.markdown("**:material/menu_book: Description**")
-        st.write(text)
+    """Introductory paragraph under the hero, set as a lede rather than a card."""
+    theme.lede(text)
 
 
 def _evidence_text(snippet) -> str:
@@ -543,7 +531,6 @@ def _evidence_text(snippet) -> str:
 
 def _render_evidence_snippet(snippet) -> None:
     """Quote plus matched phrase and a clickable source when a URL exists."""
-    text = html.escape(_evidence_text(snippet))
     matched = html.escape(getattr(snippet, "matched", "") or "")
     source = html.escape(getattr(snippet, "source", "") or "Source")
     url = getattr(snippet, "url", "") or ""
@@ -559,13 +546,7 @@ def _render_evidence_snippet(snippet) -> None:
         )
     else:
         link = source
-    st.markdown(
-        f'<blockquote style="margin:0.4rem 0 0.15rem;padding-left:0.75rem;'
-        f'border-left:3px solid rgba(255,255,255,0.25)">{text}</blockquote>'
-        f'<div style="font-size:0.85rem;opacity:0.9;margin-bottom:0.65rem">'
-        f"{match_bit}{link}</div>",
-        unsafe_allow_html=True,
-    )
+    theme.quote(_evidence_text(snippet), f"{match_bit}{link}")
 
 
 def _render_safety_records(intel) -> None:
@@ -584,8 +565,13 @@ def _render_safety_records(intel) -> None:
     if years:
         span = str(years[0]) if len(years) == 1 else f"{years[0]}–{years[-1]}"
 
+    theme.section(
+        "04",
+        "Safety register",
+        "US NHTSA campaigns, owner complaints and crash stars.",
+    )
     with st.container(border=True):
-        st.markdown("### :material/gpp_maybe: Safety register")
+        st.markdown("### :material/gpp_maybe: Published record")
 
         if unavailable:
             # An Australian-only nameplate has no US record. Saying why is more
@@ -670,8 +656,13 @@ def _render_safety_records(intel) -> None:
 
 def _render_frequent_issues(intel) -> None:
     issues = getattr(intel, "issues", None) or []
+    theme.section(
+        "05",
+        "Frequent issues",
+        "NHTSA components merged with fault mentions in review pages.",
+    )
     with st.container(border=True):
-        st.markdown("### :material/report: Frequent issues")
+        st.markdown("### :material/report: What owners report")
         st.caption(
             "Counts combine recall campaigns and owner complaints filed with the "
             "US NHTSA, which classifies every record by component, with fault "
@@ -687,14 +678,11 @@ def _render_frequent_issues(intel) -> None:
 
         chart_col, cards_col = st.columns([1.1, 1])
         with chart_col:
-            chart_df = pd.DataFrame(
-                {
-                    "Issue": [item.name for item in issues],
-                    "Mentions": [item.mentions for item in issues],
-                }
-            )
-            st.bar_chart(
-                chart_df, x="Issue", y="Mentions", color="Issue", height=320
+            theme.rank_bars(
+                [
+                    (item.name, float(item.mentions), str(item.mentions))
+                    for item in issues
+                ]
             )
 
         with cards_col:
@@ -753,8 +741,9 @@ def _render_frequent_issues(intel) -> None:
 
 def _render_photo_gallery(intel) -> None:
     photos = getattr(intel, "photos", None) or []
+    theme.section("06", "From the pages read", "Photographs attached to the review sources.")
     with st.container(border=True):
-        st.markdown("### :material/photo_library: Photos from review sources")
+        st.markdown("### :material/photo_library: Gallery")
         if not photos:
             st.caption(
                 "No verified photos were attached to the pages that named this "
@@ -783,7 +772,11 @@ def render_intel_panel(intel) -> None:
     scored_aspects = getattr(report, "aspects_scored", 0)
     coverage = getattr(report, "aspect_coverage", 0.0)
 
-    st.markdown("### :material/reviews: Owner sentiment")
+    theme.section(
+        "03",
+        "Owner sentiment",
+        "Scored only from evaluative review sentences. Neutral sits at 5.5.",
+    )
     with st.container(horizontal=True):
         st.metric(
             "Overall rating",
@@ -857,51 +850,37 @@ def render_intel_panel(intel) -> None:
         "overall": "No clear recommendation either way.",
     }
 
-    cols = st.columns(4)
-    for column, (key, label, icon) in zip(cols, aspect_meta):
+    cards = []
+    for key, label, _icon in aspect_meta:
         aspect = report.aspects[key]
-        with column, st.container(border=True, height="stretch"):
-            st.markdown(f"**:material/{icon}: {label}**")
-            if aspect.score is None:
-                if aspect.hits:
-                    st.caption(
-                        f"Only {aspect.hits} mention"
-                        f"{'s' if aspect.hits != 1 else ''} found — too few to "
-                        "score honestly."
-                    )
-                else:
-                    st.caption(reasons.get(key, "Insufficient evidence"))
-                st.progress(0, text="no score")
-            else:
-                st.metric("Score", aspect.score, delta=aspect.label)
-                st.progress(
-                    min(max(aspect.score / 10, 0.0), 1.0),
-                    text=f"{aspect.score:.1f} / 10",
+        if aspect.score is None:
+            if aspect.hits:
+                note = (
+                    f"Only {aspect.hits} mention"
+                    f"{'s' if aspect.hits != 1 else ''} — too few to score."
                 )
-            st.caption(
-                f"{aspect.hits} lexicon hits · confidence {aspect.confidence:.0%}"
+            else:
+                note = reasons.get(key, "Insufficient evidence")
+            cards.append({"label": label, "score": None, "word": "", "note": note, "fraction": 0})
+        else:
+            cards.append(
+                {
+                    "label": label,
+                    "score": aspect.score,
+                    "word": aspect.label,
+                    "note": f"{aspect.hits} mentions · {aspect.confidence:.0%} confidence",
+                    "fraction": min(max(aspect.score / 10, 0.0), 1.0),
+                }
             )
-
-    chart_rows = [
-        {"Aspect": label, "Rating": report.aspects[key].score}
-        for key, label, _ in aspect_meta
-        if report.aspects[key].score is not None
-    ]
-    if chart_rows:
-        st.bar_chart(
-            pd.DataFrame(chart_rows),
-            x="Aspect",
-            y="Rating",
-            color="Aspect",
-            height=260,
-        )
+    theme.aspect_grid(cards)
 
     # Issues and photos come next so they are above the fold on this tab.
     _render_safety_records(intel)
     _render_frequent_issues(intel)
     _render_photo_gallery(intel)
 
-    st.markdown("**Evidence with verified references**")
+    theme.section("07", "Evidence", "Every quote keeps its publisher and a link.")
+    st.markdown("**Verified references**")
     st.caption(
         "Each quote is taken from a scored review page or owner thread. "
         "Wikipedia is used for the description only and does not contribute "
@@ -921,7 +900,8 @@ def render_intel_panel(intel) -> None:
             if not aspect.evidence_positive and not aspect.evidence_negative:
                 st.caption("No aspect-tagged review sentences in the collected corpus.")
 
-    st.markdown("**Sources checked**")
+    theme.section("08", "Sources checked", "A miss is listed. Nothing is invented to fill a gap.")
+    st.markdown("**Coverage**")
     source_rows = [
         {
             "Source": hit.name,

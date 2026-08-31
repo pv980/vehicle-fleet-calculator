@@ -1,0 +1,80 @@
+# Shared typography and shape. Colours are defined per mode below so the
+# light/dark toggle in the app menu stays available.
+#
+# The palette is a warm metallic on deep ink rather than the usual dashboard
+# blue: brand emblems and vehicle photography carry the colour on these pages,
+# so the interface stays neutral and lets them lead. A serif display face is
+# applied only to the hero and section titles from theme.py, keeping body text
+# and controls in a sans for legibility at small sizes.
+[theme]
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
+headingFont = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&display=swap"
+codeFont = "'JetBrains Mono':https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap"
+
+baseFontSize = 15
+baseFontWeight = 400
+headingFontSizes = ["32px", "23px", "18px", "15px", "14px", "13px"]
+headingFontWeights = [600, 600, 600, 600, 500, 500]
+
+baseRadius = "14px"
+buttonRadius = "10px"
+showWidgetBorder = true
+showSidebarBorder = true
+linkUnderline = false
+
+# Muted, desaturated series so charts sit beside photography without shouting.
+chartCategoricalColors = ["#C6A15B", "#7C8AA5", "#6EA88F", "#B4746A", "#8A7CA8", "#5E8CA0", "#9AA3B2"]
+
+[theme.dark]
+primaryColor = "#C6A15B"
+backgroundColor = "#0A0C11"
+secondaryBackgroundColor = "#12151C"
+codeBackgroundColor = "#0F1218"
+textColor = "#ECEDF1"
+linkColor = "#D9B978"
+borderColor = "#232833"
+dataframeBorderColor = "#232833"
+dataframeHeaderBackgroundColor = "#12151C"
+
+redColor = "#E8827C"
+orangeColor = "#E0A063"
+yellowColor = "#D9BE6C"
+greenColor = "#7FBFA1"
+blueColor = "#7FA0C8"
+violetColor = "#A79AC6"
+grayColor = "#98A0AE"
+
+[theme.dark.sidebar]
+backgroundColor = "#0C0F15"
+secondaryBackgroundColor = "#161A22"
+codeBackgroundColor = "#0F1218"
+textColor = "#ECEDF1"
+borderColor = "#232833"
+primaryColor = "#C6A15B"
+
+[theme.light]
+primaryColor = "#8A6A2F"
+backgroundColor = "#FCFBF9"
+secondaryBackgroundColor = "#F4F2ED"
+codeBackgroundColor = "#F2F0EA"
+textColor = "#15171C"
+linkColor = "#8A6A2F"
+borderColor = "#E5E1D8"
+dataframeBorderColor = "#E5E1D8"
+dataframeHeaderBackgroundColor = "#F4F2ED"
+
+redColor = "#B4453E"
+orangeColor = "#A86224"
+yellowColor = "#8A6E1E"
+greenColor = "#3F7A5D"
+blueColor = "#3E5F86"
+violetColor = "#6A5A93"
+grayColor = "#6B7280"
+
+[theme.light.sidebar]
+backgroundColor = "#F7F5F0"
+secondaryBackgroundColor = "#EEEBE3"
+codeBackgroundColor = "#F2F0EA"
+textColor = "#15171C"
+borderColor = "#E5E1D8"
+primaryColor = "#8A6A2F"

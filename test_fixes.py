@@ -6,6 +6,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import au_fleet
+import brand_marks
 import web_search
 from analytics import calculate_tco
 from issues import extract_frequent_issues, issues_from_safety_records, merge_issues
@@ -87,6 +88,7 @@ def main() -> None:
 
     _check_safety_records()
     _check_us_market_names()
+    _check_brand_marks()
     _check_short_model_names()
     _check_search_filters()
     _check_fleet_data()
@@ -168,6 +170,53 @@ def _check_short_model_names() -> None:
     corolla = au_fleet.fleet_record("Toyota", "Corolla Ascent")
     assert corolla is not None
     assert corolla.model.casefold().startswith("corolla"), corolla.model
+
+
+def _check_brand_marks() -> None:
+    """Emblems must not come from a name search, and known mismatches are rejected."""
+    # A make with no article is a monogram, never a guessed image.
+    unknown = brand_marks.brand_mark("NotARealMarque")
+    assert not unknown.has_image
+    assert unknown.monogram == "N"
+
+    # Multi-word makes use initials.
+    assert brand_marks.BrandMark("Alfa Romeo").monogram == "AR"
+    assert brand_marks.BrandMark("Land Rover").monogram == "LR"
+
+    # Filenames that previously appeared as "the logo" and were wrong.
+    assert not brand_marks._is_graphic("Atari_Jaguar_logo.svg")
+    assert not brand_marks._is_graphic("IPad_Mini_logo_(2021).svg")
+    assert not brand_marks._is_graphic("Scuola_Holden_(Italy,_2019)_-_Logo.svg")
+    assert not brand_marks._is_graphic("HSV_Barmbek-Uhlenhorst_Logo.svg")
+    assert not brand_marks._is_graphic("Volvo_Trucks_Logo.png")
+    assert not brand_marks._is_graphic("Fiat_Chrysler_Automobiles_logo.svg")
+    assert not brand_marks._is_graphic("Genesis_G90_3.5T.jpg")
+    assert not brand_marks._is_graphic("Registered_trademark_img_06.png")
+    assert brand_marks._is_graphic("Toyota carlogo.svg")
+    assert brand_marks._is_graphic("Mazda logo.svg")
+
+    # Pins exist for the volume Australian brands the user actually opens.
+    for make in ("Toyota", "Mazda", "Ford", "Holden", "Hyundai", "Kia"):
+        key = make.casefold()
+        assert key in brand_marks.PINNED_FILES, make
+
+    toyota = brand_marks.brand_mark("Toyota")
+    assert toyota.has_image
+    assert "Toyota" in toyota.image_url
+    assert "carlogo" in toyota.image_url
+    assert "Registered_trademark" not in toyota.image_url
+
+    nissan = brand_marks.brand_mark("Nissan")
+    assert "Nissan" in nissan.image_url
+    assert "wordmark" not in nissan.image_url.casefold()
+
+    # HSV and FPV must not inherit the parent company's mark.
+    assert brand_marks._articles_for("HSV") == ("Holden Special Vehicles",)
+    assert brand_marks._articles_for("FPV") == ("Ford Performance Vehicles",)
+    hsv = brand_marks.brand_mark("HSV")
+    assert hsv.monogram == "HSV"
+    assert not hsv.has_image
+    assert brand_marks.BrandMark("BMW").monogram == "BMW"
 
 
 def _check_us_market_names() -> None:
