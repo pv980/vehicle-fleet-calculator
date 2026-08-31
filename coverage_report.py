@@ -8,6 +8,7 @@ obvious.
     python coverage_report.py            # default Australian top-sellers
     python coverage_report.py nhtsa      # safety register only (fast)
     python coverage_report.py reviews    # review discovery only
+    python coverage_report.py emblems    # manufacturer badge files vs monograms
 """
 
 from __future__ import annotations
@@ -357,8 +358,36 @@ def check_engines() -> None:
         )
 
 
+def check_emblems() -> None:
+    """Does each make's emblem actually belong to that make?"""
+    import brand_marks
+    from search import search_makes, search_models
+    from spec_resolver import supported_catalogue
+
+    community = {make: search_models("", make) for make in search_makes("")}
+    makes = sorted(supported_catalogue(community))
+    print(f"{len(makes)} makes offered by the app\n", flush=True)
+
+    with_image, monogram = [], []
+    for make in makes:
+        mark = brand_marks.brand_mark(make)
+        if not mark.has_image:
+            monogram.append(make)
+            print(f"    {make:16s} MONOGRAM  [{mark.monogram}]", flush=True)
+            continue
+        with_image.append(make)
+        tail = mark.image_url.rsplit("/", 1)[-1]
+        print(f"    {make:16s} emblem    {tail[:62]}", flush=True)
+
+    print(f"\nemblem ({len(with_image)}/{len(makes)})", flush=True)
+    print(f"monogram fallback ({len(monogram)}): {', '.join(monogram) or 'none'}", flush=True)
+
+
 if __name__ == "__main__":
     mode = sys.argv[1] if len(sys.argv) > 1 else "all"
+    if mode == "emblems":
+        check_emblems()
+        raise SystemExit(0)
     if mode == "engines":
         check_engines()
         raise SystemExit(0)
