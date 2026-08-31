@@ -1,0 +1,4 @@
+{
+  "name": "vehicle-fleet-calculator",
+  "install": "pip install --user -r requirements.txt"
+}
