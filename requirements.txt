@@ -1,6 +1,9 @@
 streamlit==1.59.2
 pandas==2.3.0
 requests==2.32.3
-cloudscraper==1.2.71
 beautifulsoup4==4.12.3
-curl_cffi==0.16.0
+cloudscraper==1.2.71
+# curl_cffi is used locally for Chrome TLS impersonation. It is imported
+# lazily and omitted here because a failed native wheel on Streamlit Cloud
+# aborts the entire requirements install, which is what left BeautifulSoup
+# missing on the live app.
