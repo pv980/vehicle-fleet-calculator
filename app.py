@@ -20,7 +20,6 @@ from image_search import fetch_car_image, google_status
 from scrapers.common import mentions_vehicle
 from search import search_makes, search_models, verify_against_government_data
 from spec_resolver import list_model_years, resolve_specs, supported_catalogue
-from web_intel import build_vehicle_intel, compose_description
 from wikipedia_lookup import fetch_wikipedia_page
 
 # ==========================================
@@ -123,6 +122,8 @@ def get_car_image_url(make: str, model: str, year: int | None = None) -> str:
 def get_short_description(
     make: str, model: str, year: int | None = None
 ) -> str:
+    from web_intel import compose_description
+
     sheet = resolve_specs(make, model, year=year)
     wiki = fetch_wikipedia_page(make, model)
     return compose_description(make, model, sheet, wiki)
@@ -132,6 +133,8 @@ def get_short_description(
 def get_vehicle_intel(
     make: str, model: str, year: int | None = None, revision: int = 6
 ):
+    from web_intel import build_vehicle_intel
+
     sheet = resolve_specs(make, model, year=year)
     return build_vehicle_intel(make, model, sheet, year=year)
 

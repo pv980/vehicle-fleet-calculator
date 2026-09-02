@@ -28,7 +28,6 @@ from typing import Any
 from urllib.parse import parse_qs, urljoin, urlparse
 
 import requests
-from bs4 import BeautifulSoup
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
@@ -120,6 +119,15 @@ def _paragraph_text(node) -> str:
     return " ".join(part for part in parts if len(part) > 40)
 
 
+def _html_soup(html: str):
+    """Parse HTML. Returns None if BeautifulSoup is not installed."""
+    try:
+        from bs4 import BeautifulSoup
+    except ImportError:
+        return None
+    return BeautifulSoup(html, "html.parser")
+
+
 def _clean_text(html: str) -> str:
     """
     The prose of an article, not the whole page.
@@ -129,7 +137,9 @@ def _clean_text(html: str) -> str:
     captured almost no opinion. Paragraph text inside the article container is
     extracted instead, which is what the sentiment lexicons are written for.
     """
-    soup = BeautifulSoup(html, "html.parser")
+    soup = _html_soup(html)
+    if soup is None:
+        return unescape(re.sub(r"<[^>]+>", " ", html))[:MAX_DOC_CHARS]
     for tag in soup(
         ["script", "style", "nav", "footer", "noscript", "aside", "header", "form"]
     ):
@@ -214,7 +224,9 @@ def _usable_img(src: str) -> bool:
 
 
 def _article_images(html: str, page_url: str, source: str, make: str, model: str) -> list[IssuePhoto]:
-    soup = BeautifulSoup(html, "html.parser")
+    soup = _html_soup(html)
+    if soup is None:
+        return []
     photos: list[IssuePhoto] = []
     seen: set[str] = set()
     model_slug = model.lower().replace(" ", "-")
